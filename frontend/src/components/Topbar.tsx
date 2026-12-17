@@ -10,7 +10,6 @@ import StreamingNav from "./StreamingNav";
 
 const Topbar = () => {
 	const { isAdmin } = useAuthStore();
-	console.log({ isAdmin });
 
 	return (
 		<div

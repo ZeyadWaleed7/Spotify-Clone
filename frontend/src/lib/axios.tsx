@@ -7,26 +7,17 @@ export const axiosInstance = axios.create({
       : import.meta.env.VITE_API_URL || "https://spotify-clone-backend-delta.vercel.app/api",
 });
 
-// Add request interceptor for debugging
-axiosInstance.interceptors.request.use(
-  (config) => {
-    console.log(`API Request to: ${config.baseURL}${config.url}`, config);
+// Log API traffic while developing only
+if (import.meta.env.DEV) {
+  axiosInstance.interceptors.request.use((config) => {
+    console.log(`API Request to: ${config.baseURL}${config.url}`);
     return config;
-  },
-  (error) => {
-    console.error("API Request Error:", error);
-    return Promise.reject(error);
-  }
-);
-
-// Add response interceptor for debugging
-axiosInstance.interceptors.response.use(
-  (response) => {
-    console.log("API Response:", response);
-    return response;
-  },
-  (error) => {
-    console.error("API Response Error:", error.response || error.message || error);
-    return Promise.reject(error);
-  }
-);
+  });
+  axiosInstance.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      console.error("API Response Error:", error.response || error.message || error);
+      return Promise.reject(error);
+    }
+  );
+}

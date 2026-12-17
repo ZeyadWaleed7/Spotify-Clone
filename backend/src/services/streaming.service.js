@@ -1,8 +1,7 @@
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
+import http from "http";
+import { Server } from "socket.io";
 
-const initializeStreamingServer = (app) => {
+export const initializeStreamingServer = (app) => {
   const server = http.createServer(app);
   const io = new Server(server, {
     cors: {
@@ -20,7 +19,7 @@ const initializeStreamingServer = (app) => {
 
       const users = io.sockets.adapter.rooms.get(streamId);
 
-      if (users.size > 1) {
+      if (users && users.size > 1) {
         const streamerId = [...users][0];
         io.to(streamerId).emit("room:listener-joined", socket.id);
         io.to(socket.id).emit("room:streamer-connected", streamerId);
@@ -39,5 +38,3 @@ const initializeStreamingServer = (app) => {
 
   return server;
 };
-
-module.exports = { initializeStreamingServer }; 

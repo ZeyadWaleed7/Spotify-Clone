@@ -26,3 +26,9 @@ dist-ssr
 
 # environment variable
 .env
+
+# file uploads waiting for Cloudinary
+backend/temp/
+
+# frontend build output
+build

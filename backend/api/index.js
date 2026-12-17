@@ -21,11 +21,12 @@ import statRoutes from "../src/Routes/stat.route.js";
 import searchRoutes from "../src/Routes/search.route.js";
 import likeRoutes from "../src/Routes/like.route.js";
 import commentRoutes from "../src/Routes/comment.route.js";
+import { initializeStreamingServer } from "../src/services/streaming.service.js";
 
 const app = express();
 const __dirname = path.resolve();
 
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 5000;
 
 app.use(cors({
     origin: process.env.NODE_ENV === "production" 
@@ -48,15 +49,7 @@ app.use(fileUpload({
 })
 );
 
-// Log environment variables during startup (for debugging)
-console.log("Environment variables:", {
-    PORT: process.env.PORT,
-    MONGODB_URI: process.env.MONGODB_URI ? "DEFINED" : "UNDEFINED",
-    NODE_ENV: process.env.NODE_ENV,
-    ADMIN_EMAIL: process.env.ADMIN_EMAIL ? "DEFINED" : "UNDEFINED"
-});
-
-const tempDir = path.join(process.cwd(), "tmp");
+const tempDir = path.join(__dirname, "temp");
 cron.schedule("0 * * * *", () => {
 	if (fs.existsSync(tempDir)) {
 		fs.readdir(tempDir, (err, files) => {
@@ -82,21 +75,24 @@ app.use("/api/likes", likeRoutes);
 app.use("/api/comments", commentRoutes);
 
 if(process.env.NODE_ENV === "production"){
-    app.use(express.static(path.join(__dirname, "../frontend/dist")));
-    app.get("*", (req, res) => {
-        res.sendFile(path.resolve(__dirname, "../frontend/dist/index.html"));
+    app.use(express.static(path.join(__dirname, "../frontend/build")));
+    // Express 5 needs a named wildcard
+    app.get("/{*splat}", (req, res) => {
+        res.sendFile(path.resolve(__dirname, "../frontend/build/index.html"));
     });
 }
-
-app.use((error, req, res, next) => {
-    res.status(500).send({message: process.env.NODE_ENV === "production" ? "Internal server error" : error.message});
-});
 
 app.get('/', (req, res) => {
     res.json({ message: 'Spotify API is running' });
 });
 
-app.listen(PORT, () => {
+app.use((error, req, res, next) => {
+    res.status(500).send({message: process.env.NODE_ENV === "production" ? "Internal server error" : error.message});
+});
+
+const server = initializeStreamingServer(app);
+
+server.listen(PORT, () => {
     console.log("Server is running on port "+ PORT);
     connectDB();
 });
